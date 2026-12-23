@@ -1,0 +1,6 @@
+.env
+node_modules/
+*.db*
+CLAUDE.md
+AGENTS.md
+dist/
