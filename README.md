@@ -4,6 +4,9 @@ StudyBuddy turns a student's notes into study material and quizzes. Add a note, 
 
 It is a small prototype built by a team of five with React, Express, SQLite, and Google Gemini.
 
+[ppt] https://docs.google.com/presentation/d/1d1YjxcZYZyf85cco8u5toGJbrAbRz6fe/edit?usp=drive_link&ouid=100683926330903238817&rtpof=true&sd=true
+
+
 ## Contents
 
 - [Features](#features)
@@ -33,6 +36,8 @@ It is a small prototype built by a team of five with React, Express, SQLite, and
 The header also has a profile name, saved in the browser, and a **Demo: bad AI output** switch that shows how the app handles broken AI replies.
 
 ## Tech stack
+
+
 
 | Part | Tools |
 |---|---|
