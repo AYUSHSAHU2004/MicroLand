@@ -25,7 +25,7 @@ See [CONTRACT.md](./CONTRACT.md) for the module ownership table and API shapes.
 
 ## LLM provider and model
 
-The server uses the OpenAI JavaScript SDK with an OpenAI-compatible endpoint. Default: OpenAI, `gpt-4o-mini`. Set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` in `server/.env`. An optional backup can be set with `LLM_BACKUP_BASE_URL`, `LLM_BACKUP_API_KEY`, and `LLM_BACKUP_MODEL`. Calls time out after 60 seconds. The header switch **Demo: bad AI output** sends a request flag that makes the shared LLM helper exercise its invalid-JSON retry and error path.
+The server uses the OpenAI JavaScript SDK with an OpenAI-compatible endpoint. Default: Google Gemini, `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as the backup. Set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` in `server/.env`. An optional backup can be set with `LLM_BACKUP_BASE_URL`, `LLM_BACKUP_API_KEY`, and `LLM_BACKUP_MODEL`. Calls time out after 60 seconds. The header switch **Demo: bad AI output** sends a request flag that makes the shared LLM helper exercise its invalid-JSON retry and error path.
 
 ## Done
 
