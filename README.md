@@ -1,6 +1,6 @@
 # StudyBuddy
 
-StudyBuddy is a small React and Express prototype skeleton for studying from notes.
+StudyBuddy is a small React and Express prototype for studying from notes.
 
 ## Setup
 
@@ -34,9 +34,18 @@ The server uses the OpenAI JavaScript SDK with an OpenAI-compatible endpoint. De
 - Markdown section helper, JSON LLM helper, API client, reusable UI components, and basic styles.
 - Connected page routes, navigation, profile name storage, and demo error switch.
 - The three notes and sample quiz are in `server/data/`.
-- API route stubs return HTTP 501 with `{ "error": "Not implemented" }`.
+- Notes Library: add notes by pasting text or importing a `.md` or `.txt` file, list them, and delete them.
+- Study View: AI summary, key concepts, and flashcards, saved for each note, with a regenerate option.
+- Quiz: 5-10 AI questions, multiple choice or true/false, three difficulty levels, and a 30-second timer per question.
+- Results: server-side scoring, score by topic, answer review, and "Explain my mistake" using the matching note section.
+- Progress: score trend chart, attempt history, and weak topics (below 60%).
+- AI replies are validated before they are shown. Study materials, quizzes, and mistake explanations have been tested with real Gemini calls.
 
 ## Not done
 
-- Feature logic: note, study-material, quiz, attempt, and progress.
-- Real LLM calls are untested until a key is added to `server/.env`.
+- No user accounts. The profile name is only a label, and everyone using the same server shares the same notes and results.
+- Notes cannot be edited after saving. Delete the note and add it again.
+- A quiz in progress is lost if the page is refreshed.
+- "Explain my mistake" answers are not saved, so they must be requested again after a refresh.
+- Automated tests cover only the Quiz and Study View helpers, not Notes, Results, Progress, or the pages.
+- It runs in development mode only. There is no production build or deployment setup.
