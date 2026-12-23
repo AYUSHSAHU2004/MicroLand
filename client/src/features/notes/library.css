@@ -1,0 +1,48 @@
+﻿.notes-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 28px;
+  margin-top: 24px;
+}
+
+.notes-library h2 { margin: 0; font-size: 20px; }
+.notes-library h3 { margin: 0; font-size: 18px; }
+.notes-list { display: grid; gap: 14px; overflow-wrap: anywhere; }
+.notes-list p { margin: 6px 0 18px; font-size: 14px; color: #526079; }
+.notes-library fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  border: 0;
+  margin: 18px 0 0;
+  padding: 0;
+}
+
+.notes-library label { min-width: 0; font-size: 14px; font-weight: 600; }
+.notes-library input, .notes-library textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  font-family: inherit;
+  font-weight: 400;
+  color: var(--ink);
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  outline-color: var(--brand);
+}
+
+.notes-library textarea { resize: vertical; min-height: 100px; }
+.notes-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+.notes-actions .notes-quiz { background: #eef2ff; color: #4338ca; }
+.notes-actions .notes-quiz:hover { background: #e0e7ff; }
+.notes-actions .notes-delete { margin-left: auto; background: transparent; color: #b91c1c; }
+.notes-actions .notes-delete:hover { background: #fef2f2; }
+.notes-library .button:disabled { opacity: .6; cursor: wait; }
+
+@media (max-width: 760px) {
+  .notes-layout { grid-template-columns: minmax(0, 1fr); }
+}
