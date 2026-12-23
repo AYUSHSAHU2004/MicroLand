@@ -2,11 +2,11 @@
 ## Ownership
 | # | Name / GitHub | Module | Files |
 |---|---|---|---|
-| 1 | <name> | Notes Library | pages/NotesLibrary.jsx, routes/notes.js |
-| 2 | <name> | Study View | pages/StudyView.jsx, routes/study.js |
-| 3 | <name> | Quiz | pages/Quiz.jsx, routes/quiz.js |
+| 1 | Shayam | Notes Library | pages/NotesLibrary.jsx, routes/notes.js |
+| 2 | Pallab | Study View | pages/StudyView.jsx, routes/study.js |
+| 3 | Jinay | Quiz | pages/Quiz.jsx, routes/quiz.js |
 | 4 | Ayush | Results | pages/Results.jsx, routes/attempts.js |
-| 5 | <name> | Progress | pages/Progress.jsx, routes/progress.js |
+| 5 | Yash | Progress | pages/Progress.jsx, routes/progress.js |
 pages = client/src/pages, routes = server/routes. Members may also create
 files in client/src/features/<module>/ and server/features/<module>/, where
 <module> is notes, study, quiz, results or progress.
