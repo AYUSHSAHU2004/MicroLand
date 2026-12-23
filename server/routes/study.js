@@ -15,12 +15,12 @@ function parseNoteId(raw) {
   return Number.isSafeInteger(id) && id >= 1 ? id : null;
 }
 
-function getSavedStudyMaterial(noteId) {
+function getSavedStudyMaterial(noteId, userId) {
   const row = db.prepare(`
     SELECT summary, key_concepts, flashcards
-    FROM study_materials
-    WHERE note_id = ?
-  `).get(noteId);
+    FROM study_materials JOIN notes ON notes.id = study_materials.note_id
+    WHERE note_id = ? AND notes.user_id = ?
+  `).get(noteId, userId);
   if (!row) return null;
   return {
     summary: row.summary,
@@ -33,10 +33,10 @@ router.get('/:noteId', (req, res) => {
   const noteId = parseNoteId(req.params.noteId);
   if (!noteId) return res.status(400).json({ error: 'Select a valid note.' });
 
-  const note = getNote(noteId);
+  const note = getNote(noteId, req.user.id);
   if (!note) return res.status(404).json({ error: 'Note not found.' });
 
-  res.json(getSavedStudyMaterial(noteId));
+  res.json(getSavedStudyMaterial(noteId, req.user.id));
 });
 
 // Express 5 passes errors from async routes (like the 502 from askJSON) to the error handler.
@@ -44,7 +44,7 @@ router.post('/:noteId', async (req, res) => {
   const noteId = parseNoteId(req.params.noteId);
   if (!noteId) return res.status(400).json({ error: 'Select a valid note.' });
 
-  const note = getNote(noteId);
+  const note = getNote(noteId, req.user.id);
   if (!note) return res.status(404).json({ error: 'Note not found.' });
   if (!note.content.trim()) {
     return res.status(400).json({ error: 'This note is empty. Add content before generating study materials.' });
@@ -55,7 +55,7 @@ router.post('/:noteId', async (req, res) => {
   const material = formatStudyMaterial(raw);
 
   // The note may have been edited or deleted while the AI was working.
-  if (getNote(noteId)?.content !== note.content) {
+  if (getNote(noteId, req.user.id)?.content !== note.content) {
     return res.status(409).json({ error: 'The note changed or was deleted. Please reopen it.' });
   }
 

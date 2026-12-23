@@ -9,6 +9,7 @@ It is a small prototype built by a team of five with React, Express, SQLite, and
 - [Features](#features)
 - [Tech stack](#tech-stack)
 - [Setup](#setup)
+- [Google login (optional)](#google-login-optional)
 - [Workflow](#workflow)
 - [How the AI part works](#how-the-ai-part-works)
 - [Database](#database)
@@ -30,7 +31,7 @@ It is a small prototype built by a team of five with React, Express, SQLite, and
 | Results | `/results/:attemptId` | Score, score by topic, answer review, and "Explain my mistake" |
 | Progress | `/progress` | Score trend chart, topic scores with weak topics marked, attempt history |
 
-The header also has a profile name, saved in the browser, and a **Demo: bad AI output** switch that shows how the app handles broken AI replies.
+The header also has a profile name, saved in the browser (or your Google name and **Log out** when login is on), and a **Demo: bad AI output** switch that shows how the app handles broken AI replies.
 
 ## Tech stack
 
@@ -39,6 +40,7 @@ The header also has a profile name, saved in the browser, and a **Demo: bad AI o
 | Client | React, Vite, React Router, Recharts |
 | Server | Node.js, Express |
 | Database | SQLite through better-sqlite3 |
+| Login (optional) | Google OAuth 2.0 through google-auth-library, jsonwebtoken, cookie-parser |
 | AI | Google Gemini, called with the OpenAI JavaScript SDK |
 
 ## Setup
@@ -69,7 +71,48 @@ You need Node.js 20.19+ or 22.12+ and a Gemini API key.
 
 5. Open `http://localhost:5173`. The API runs at `http://localhost:3001`.
 
-The first start creates `server/data/studybuddy.db` and imports the three sample notes once. Restart the server after changing `server/.env`. Never commit `server/.env`; git already ignores it.
+The first start creates `server/data/studybuddy.db` and gives the local user the three sample notes once. Restart the server after changing `server/.env`. Never commit `server/.env`; git already ignores it.
+
+## Google login (optional)
+
+Login is off by default (`AUTH_ENABLED=false`), and the app uses one local user. To turn it on:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), set up the OAuth consent screen. While the app is in testing mode, add your team as test users.
+2. Create an OAuth client ID of type **Web application** with this authorized redirect URI:
+
+   ```
+   http://localhost:5173/api/auth/google/callback
+   ```
+
+3. Make a random secret for `JWT_SECRET`:
+
+   ```
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+
+4. In `server/.env`, set `AUTH_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `JWT_SECRET`.
+5. Restart the server and open `http://localhost:5173`. Do not use `127.0.0.1`, because the login cookies belong to `localhost`.
+
+The server does not start if one of these settings is missing. Each new Google user gets their own copy of the three sample notes and sees only their own data.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as Express server
+    participant G as Google
+    B->>A: GET /api/auth/google
+    A-->>B: Random state cookie, go to Google
+    B->>G: User picks an account
+    G-->>B: Back to the callback with a one-time code
+    B->>A: Callback with code and state
+    A->>A: Check that the state matches the cookie
+    A->>G: Exchange the code
+    G-->>A: ID token
+    A->>A: Verify the ID token, find or create the user
+    A-->>B: session and csrf cookies, go to /
+```
+
+In production, set `NODE_ENV=production` so the cookies need HTTPS, and set `GOOGLE_REDIRECT_URI` to your own callback address.
 
 ## Workflow
 
@@ -158,7 +201,7 @@ If the note was deleted, the page says so. The saved results stay available.
 
 1. A page calls the shared `api()` helper in `client/src/api.js`.
 2. Vite forwards `/api` requests to Express on port 3001.
-3. Express passes the request to the matching file in `server/routes/`.
+3. Express checks the login and the CSRF token (when login is on), then passes the request to the matching file in `server/routes/`.
 4. The route checks the input, uses the database or the AI, and returns JSON.
 5. Any error comes back as `{ "error": "message" }`, and the page shows it in an error box.
 
@@ -189,10 +232,11 @@ Validation checks the shape of a reply, and quiz questions must quote the note. 
 
 | Table | Stores |
 |---|---|
-| `notes` | Title, subject, and content of each note |
+| `users` | Google ID, name, and email. One local user when login is off |
+| `notes` | Title, subject, and content of each note, and the user who owns it |
 | `study_materials` | Summary, key concepts, and flashcards, one row per note |
 | `quizzes` | Generated questions with their correct answers |
-| `attempts` | Score, total, time taken, and note title for each finished quiz |
+| `attempts` | Score, total, time taken, note title, and user for each finished quiz |
 | `attempt_answers` | A copy of each question with the selected and correct answers |
 
 Deleting a note also deletes its study material and quizzes. Attempts stay, because they keep their own copy of the questions and the note title.
@@ -203,6 +247,10 @@ To start fresh, stop the server, delete the `server/data/studybuddy.db*` files, 
 
 | Method and path | Purpose |
 |---|---|
+| `GET /api/auth/google` | Start Google login |
+| `GET /api/auth/google/callback` | Finish Google login |
+| `GET /api/auth/me` | Get the current user and CSRF token |
+| `POST /api/auth/logout` | Log out |
 | `GET /api/notes` | List notes |
 | `GET /api/notes/:id` | Get one note |
 | `POST /api/notes` | Add a note |
@@ -230,8 +278,10 @@ client/
 server/
   routes/              one file per API group
   features/            scoring, prompts, and validation for each module
+  middleware/auth.js   login and CSRF checks for every API
   data/                sample notes, sample quiz format, and the local database
-  db.js                tables, first import, getNote
+  config.js            login settings
+  db.js                tables, users with their sample notes, getNote
   sections.js          splits a note by its headings
   llm.js               AI calls, retries, and backup
   index.js             starts the server
@@ -288,6 +338,8 @@ To check the whole app by hand:
 | "The AI service is not available right now" | Both models failed. Check the key and model names, or wait a minute and try again |
 | "The AI gave an unusable answer" | Check that **Demo: bad AI output** is off, then try again |
 | "Could not reach StudyBuddy" or "unreadable response" | Check that `npm run dev` is running and the server has no errors in the terminal |
+| "The database is from an older version" | Stop the server, delete the `server/data/studybuddy.db*` files, and start it again |
+| "Login did not finish" | The server terminal shows which step failed. Check the Google settings and open the app on `localhost` |
 | Port 3001 or 5173 is already in use | Close the other copy of the app |
 
 ## Done
@@ -295,11 +347,12 @@ To check the whole app by hand:
 - All five modules: Notes Library, Study View, Quiz, Results, and Progress.
 - Shared database, note sections, AI helper, API client, components, and styles.
 - AI validation, retries, backup model, and the demo switch.
+- Optional Google login with separate notes, quizzes, and progress for each user.
 - Study materials, quizzes, and mistake explanations tested with real Gemini calls.
 
 ## Not done
 
-- No user accounts. The profile name is only a label, and everyone using the same server shares the same notes and results.
+- With login off, everyone using the same server shares the same notes and results.
 - Notes cannot be edited after saving. Delete the note and add it again.
 - A quiz in progress is lost if the page is refreshed.
 - "Explain my mistake" answers are not saved, so they must be requested again after a refresh.

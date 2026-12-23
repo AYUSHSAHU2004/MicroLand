@@ -20,12 +20,12 @@ function toAnswer(row) {
 }
 
 // Saves the attempt and all its answers, or nothing if any insert fails.
-const saveAttempt = db.transaction((quiz, noteTitle, answers, timeTaken) => {
+const saveAttempt = db.transaction((userId, quiz, noteTitle, answers, timeTaken) => {
   const score = answers.filter((answer) => answer.is_correct).length;
   const attemptId = db.prepare(`
-    INSERT INTO attempts (quiz_id, note_id, note_title, score, total, time_taken, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(quiz.id, quiz.note_id, noteTitle, score, answers.length, timeTaken, new Date().toISOString()).lastInsertRowid;
+    INSERT INTO attempts (user_id, quiz_id, note_id, note_title, score, total, time_taken, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(userId, quiz.id, quiz.note_id, noteTitle, score, answers.length, timeTaken, new Date().toISOString()).lastInsertRowid;
 
   const insertAnswer = db.prepare(`
     INSERT INTO attempt_answers
@@ -47,7 +47,10 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error: 'timeTaken must be the number of seconds taken.' });
   }
 
-  const quiz = db.prepare('SELECT * FROM quizzes WHERE id = ?').get(quizId);
+  const quiz = db.prepare(`
+    SELECT quizzes.* FROM quizzes JOIN notes ON notes.id = quizzes.note_id
+    WHERE quizzes.id = ? AND notes.user_id = ?
+  `).get(quizId, req.user.id);
   if (!quiz) return res.status(404).json({ error: 'Quiz not found. Its note may have been deleted.' });
 
   const questions = JSON.parse(quiz.questions);
@@ -61,14 +64,15 @@ router.post('/', (req, res) => {
   }
 
   const scored = scoreAnswers(questions, answers);
-  const attemptId = saveAttempt(quiz, getNote(quiz.note_id).title, scored, Math.round(timeTaken));
+  const attemptId = saveAttempt(req.user.id, quiz, getNote(quiz.note_id, req.user.id).title, scored, Math.round(timeTaken));
   res.status(201).json({ attemptId });
 });
 
 router.get('/:id', (req, res) => {
   const attempt = db.prepare(`
-    SELECT id, note_id, note_title, score, total, time_taken, created_at FROM attempts WHERE id = ?
-  `).get(req.params.id);
+    SELECT id, note_id, note_title, score, total, time_taken, created_at FROM attempts
+    WHERE id = ? AND user_id = ?
+  `).get(req.params.id, req.user.id);
   if (!attempt) return res.status(404).json({ error: 'Result not found.' });
 
   const answers = db.prepare('SELECT * FROM attempt_answers WHERE attempt_id = ? ORDER BY question_index')
@@ -81,7 +85,8 @@ router.post('/:id/explain', async (req, res) => {
   const { index } = req.body || {};
   if (!Number.isInteger(index)) return res.status(400).json({ error: 'index must be a question number.' });
 
-  const attempt = db.prepare('SELECT id, note_id FROM attempts WHERE id = ?').get(req.params.id);
+  const attempt = db.prepare('SELECT id, note_id FROM attempts WHERE id = ? AND user_id = ?')
+    .get(req.params.id, req.user.id);
   if (!attempt) return res.status(404).json({ error: 'Result not found.' });
 
   const row = db.prepare('SELECT * FROM attempt_answers WHERE attempt_id = ? AND question_index = ?')
@@ -89,7 +94,7 @@ router.post('/:id/explain', async (req, res) => {
   if (!row) return res.status(404).json({ error: 'Question not found in this result.' });
   if (row.is_correct) return res.status(400).json({ error: 'This answer was correct, so there is no mistake to explain.' });
 
-  const note = getNote(attempt.note_id);
+  const note = getNote(attempt.note_id, req.user.id);
   if (!note) {
     return res.status(404).json({ error: 'The note for this quiz was deleted, so this mistake cannot be explained. Your results are still saved.' });
   }

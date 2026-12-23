@@ -7,9 +7,24 @@ const DB_PATH = process.env.DATABASE_PATH || path.join(DATA_DIR, 'studybuddy.db'
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 const db = new Database(DB_PATH);
 db.pragma('foreign_keys = ON');
+
+// Databases made before login was added have notes without an owner.
+const noteColumns = db.pragma('table_info(notes)').map((column) => column.name);
+if (noteColumns.length > 0 && !noteColumns.includes('user_id')) {
+  console.error(`\nStudyBuddy cannot start: the database is from an older version.\nDelete ${DB_PATH} and start again.\n`);
+  process.exit(1);
+}
+
 db.exec(`
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    google_id TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS notes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
     title TEXT NOT NULL,
     subject TEXT NOT NULL DEFAULT '',
     content TEXT NOT NULL,
@@ -33,6 +48,7 @@ db.exec(`
   );
   CREATE TABLE IF NOT EXISTS attempts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
     quiz_id INTEGER,
     note_id INTEGER,
     note_title TEXT NOT NULL,
@@ -131,21 +147,30 @@ function getSeedNotes() {
     });
 }
 
-// user_version is 0 in a new database. Setting it to 1 makes the import run only once.
-if (db.pragma('user_version', { simple: true }) === 0) {
-  const insertNote = db.prepare('INSERT INTO notes (title, subject, content, created_at) VALUES (?, ?, ?, ?)');
-  const importNotes = db.transaction((notes) => {
-    for (const note of notes) {
-      if (!note.title || typeof note.content !== 'string') continue;
-      insertNote.run(note.title, note.subject || '', note.content, new Date().toISOString());
-    }
-    db.pragma('user_version = 1');
-  });
-  importNotes(getSeedNotes());
+function getUser(id) {
+  return db.prepare('SELECT id, name, email FROM users WHERE id = ?').get(id);
 }
 
-function getNote(id) {
-  return db.prepare('SELECT id, title, subject, content, created_at FROM notes WHERE id = ?').get(id);
+// Finds the user by Google ID. A new user is saved together with their own copy of the
+// sample notes, so each user gets the samples only once, even if they delete them later.
+const findOrCreateUser = db.transaction(({ googleId, name, email }) => {
+  const existing = db.prepare('SELECT id FROM users WHERE google_id = ?').get(googleId);
+  if (existing) return getUser(existing.id);
+
+  const userId = db.prepare('INSERT INTO users (google_id, name, email) VALUES (?, ?, ?)')
+    .run(googleId, name, email).lastInsertRowid;
+  const insertNote = db.prepare('INSERT INTO notes (user_id, title, subject, content, created_at) VALUES (?, ?, ?, ?, ?)');
+  for (const note of getSeedNotes()) {
+    if (!note.title || typeof note.content !== 'string') continue;
+    insertNote.run(userId, note.title, note.subject || '', note.content, new Date().toISOString());
+  }
+  return getUser(userId);
+});
+
+// Returns the note only if it belongs to this user.
+function getNote(id, userId) {
+  return db.prepare('SELECT id, title, subject, content, created_at FROM notes WHERE id = ? AND user_id = ?')
+    .get(id, userId);
 }
 
-module.exports = { db, getNote };
+module.exports = { db, getNote, getUser, findOrCreateUser };

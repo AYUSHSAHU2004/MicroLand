@@ -15,7 +15,7 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ error: 'Choose 5–10 questions, a difficulty and a question type.' });
   }
 
-  const note = getNote(noteId);
+  const note = getNote(noteId, req.user.id);
   if (!note) return res.status(404).json({ error: 'Note not found.' });
   if (!note.content.trim()) return res.status(400).json({ error: 'This note is empty.' });
 
@@ -23,7 +23,7 @@ router.post('/', async (req, res) => {
   const { questions } = await askJSON(prompt, data => validateQuiz(data, note.content, count, type));
 
   // The note may have been deleted while the model was working.
-  if (getNote(noteId)?.content !== note.content) {
+  if (getNote(noteId, req.user.id)?.content !== note.content) {
     return res.status(409).json({ error: 'The note changed or was deleted. Please reopen it.' });
   }
   const result = db.prepare(`
