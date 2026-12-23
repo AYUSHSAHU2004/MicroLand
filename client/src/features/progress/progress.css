@@ -1,4 +1,4 @@
-﻿.progress-page {
+.progress-page {
   display: grid;
   gap: 22px;
   grid-template-columns: minmax(0, 1fr);
@@ -45,4 +45,68 @@
 
 @media (max-width: 850px) {
   .progress-summary { grid-template-columns: minmax(0, 1fr); }
+}
+
+.progress-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+}
+
+.progress-controls label {
+  display: grid;
+  flex: 1 1 145px;
+  min-width: 0;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.progress-controls label:has([name="title"]) { flex-grow: 2; }
+.progress-controls input, .progress-controls select {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  background: white;
+  color: var(--ink);
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 0 10px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.progress-controls .progress-light { background: #e0e7ff; color: #3730a3; }
+.progress-controls .progress-light:hover { background: #c7d2fe; }
+.progress-readiness {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 28px;
+  background: linear-gradient(105deg, #eef2ff, #fff);
+}
+
+.progress-readiness strong { color: #4338ca; font-size: 40px; line-height: 1; }
+.progress-readiness strong small { display: inline; font-size: 20px; }
+.progress-readiness p:not(.error-box) { margin: 5px 0; }
+.progress-page small { line-height: 1.5; }
+.progress-insights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.progress-insights > div { padding: 16px; border-radius: 12px; background: #f5f7ff; }
+.progress-insights h3 { margin: 0 0 6px; font-size: 16px; color: #3730a3; }
+.progress-day { display: grid; grid-template-columns: 112px minmax(0, 1fr); }
+.progress-controls + .progress-day { margin-top: 18px; }
+.progress-page button:disabled { opacity: .65; cursor: wait; }
+
+@media (max-width: 760px) {
+  .progress-readiness, .progress-insights { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .progress-day { grid-template-columns: 88px minmax(0, 1fr); }
 }
