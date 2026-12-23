@@ -4,7 +4,6 @@ StudyBuddy turns a student's notes into study material and quizzes. Add a note, 
 
 It is a small prototype built by a team of five with React, Express, SQLite, and Google Gemini.
 
-[ppt] https://docs.google.com/presentation/d/1d1YjxcZYZyf85cco8u5toGJbrAbRz6fe/edit?usp=drive_link&ouid=100683926330903238817&rtpof=true&sd=true
 
 
 ## Contents
